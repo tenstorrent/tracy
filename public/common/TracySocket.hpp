@@ -94,7 +94,7 @@ public:
     ListenSocket();
     ~ListenSocket();
 
-    bool Listen( uint16_t port, int backlog );
+    bool Listen( uint16_t port, int backlog, bool onlyIPv4, bool onlyLocalhost );
     Socket* Accept();
     void Close();
 

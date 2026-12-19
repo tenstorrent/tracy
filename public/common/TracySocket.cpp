@@ -427,15 +427,14 @@ ListenSocket::~ListenSocket()
     if( m_sock != -1 ) Close();
 }
 
-static int addrinfo_and_socket_for_family( uint16_t port, int ai_family, struct addrinfo** res )
+static int addrinfo_and_socket_for_family( uint16_t port, int ai_family, bool onlyLocalhost, struct addrinfo** res )
 {
     struct addrinfo hints;
     memset( &hints, 0, sizeof( hints ) );
     hints.ai_family = ai_family;
     hints.ai_socktype = SOCK_STREAM;
 #ifndef TRACY_ONLY_LOCALHOST
-    const char* onlyLocalhost = GetEnvVar( "TRACY_ONLY_LOCALHOST" );
-    if( !onlyLocalhost || onlyLocalhost[0] != '1' )
+    if( !onlyLocalhost )
     {
         hints.ai_flags = AI_PASSIVE;
     }
@@ -448,24 +447,23 @@ static int addrinfo_and_socket_for_family( uint16_t port, int ai_family, struct 
     return sock;
 }
 
-bool ListenSocket::Listen( uint16_t port, int backlog )
+bool ListenSocket::Listen( uint16_t port, int backlog, bool onlyIPv4, bool onlyLocalhost )
 {
     TRACY_ASSERT( m_sock == -1 );
 
     struct addrinfo* res = nullptr;
 
 #if !defined TRACY_ONLY_IPV4 && !defined TRACY_ONLY_LOCALHOST
-    const char* onlyIPv4 = GetEnvVar( "TRACY_ONLY_IPV4" );
-    if( !onlyIPv4 || onlyIPv4[0] != '1' )
+    if( !onlyIPv4 )
     {
-        m_sock = addrinfo_and_socket_for_family( port, AF_INET6, &res );
+        m_sock = addrinfo_and_socket_for_family( port, AF_INET6, onlyLocalhost, &res );
     }
 #endif
     if (m_sock == -1)
     {
         // IPV6 protocol may not be available/is disabled. Try to create a socket
         // with the IPV4 protocol
-        m_sock = addrinfo_and_socket_for_family( port, AF_INET, &res );
+        m_sock = addrinfo_and_socket_for_family( port, AF_INET, onlyLocalhost, &res );
         if( m_sock == -1 ) return false;
     }
 #if defined _WIN32
