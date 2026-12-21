@@ -1178,6 +1178,8 @@ private:
     UdpBroadcast* m_broadcast;
     bool m_noExit;
     uint32_t m_userPort;
+    bool m_onlyIPv4;
+    bool m_onlyLocalhost;
     std::chrono::nanoseconds m_connectTimeout;
     std::atomic<uint32_t> m_zoneId;
     std::atomic<uint32_t> m_sectionId;

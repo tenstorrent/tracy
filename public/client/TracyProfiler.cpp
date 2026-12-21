@@ -1524,6 +1524,8 @@ Profiler::Profiler()
     , m_broadcast( nullptr )
     , m_noExit( false )
     , m_userPort( 0 )
+    , m_onlyIPv4( false )
+    , m_onlyLocalhost( false )
     , m_connectTimeout( std::chrono::seconds( 60 ) )
     , m_zoneId( 1 )
     , m_sectionId( 1 )
@@ -1589,6 +1591,12 @@ Profiler::Profiler()
     {
         m_userPort = atoi( userPort );
     }
+
+    // Read here, not by the worker thread in ListenSocket::Listen: getenv there can race a setenv on another thread.
+    const char* onlyIPv4 = GetEnvVar( "TRACY_ONLY_IPV4" );
+    m_onlyIPv4 = onlyIPv4 && onlyIPv4[0] == '1';
+    const char* onlyLocalhost = GetEnvVar( "TRACY_ONLY_LOCALHOST" );
+    m_onlyLocalhost = onlyLocalhost && onlyLocalhost[0] == '1';
 
     // Seconds before an unconnected client drops its buffered backlog and stops recording; 0 disables.
     const char* connectTimeout = GetEnvVar( "TRACY_CONNECT_TIMEOUT" );
@@ -1897,13 +1905,13 @@ void Profiler::Worker()
     bool isListening = false;
     if( !dataPortSearch )
     {
-        isListening = listen.Listen( dataPort, 4 );
+        isListening = listen.Listen( dataPort, 4, m_onlyIPv4, m_onlyLocalhost );
     }
     else
     {
         for( uint32_t i=0; i<20; i++ )
         {
-            if( listen.Listen( dataPort+i, 4 ) )
+            if( listen.Listen( dataPort+i, 4, m_onlyIPv4, m_onlyLocalhost ) )
             {
                 dataPort += i;
                 isListening = true;
